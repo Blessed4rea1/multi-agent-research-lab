@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multi-agent-research-lab"
+version = "0.1.0"
+description = "Autonomous multi-agent research: plan, research, code, execute, analyse, critique, report"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Anfal Mohamoud"}]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+research-lab = "research_lab.__main__:main"
+
+[tool.setuptools]
+packages = ["research_lab"]
