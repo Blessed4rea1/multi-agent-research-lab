@@ -17,7 +17,7 @@ def test_sorting_investigation_end_to_end(tmp_path):
     assert res["0.25"]["insertion"] > res["0.25"]["merge"]
     for f in ("REPORT.md", "experiment.py", "trace.jsonl"):
         assert (tmp_path / f).exists()
-    roles = [json.loads(l)["sender"] for l in (tmp_path / "trace.jsonl").read_text().splitlines()]
+    roles = [json.loads(line)["sender"] for line in (tmp_path / "trace.jsonl").read_text().splitlines()]
     assert roles[:2] == ["planner", "researcher"] and roles[-1] == "writer"
 
 
@@ -56,7 +56,7 @@ def test_executor_timeout_is_enforced():
     bb = Blackboard("x")
     bb.state["code"] = "while True: pass"
     Executor(OfflineLLM(), timeout=1).act(bb)
-    assert bb.state["execution"]["returncode"] == 124
+    assert bb.state["execution"]["returncode"] in (124, -24)  # wall-clock timeout or CPU rlimit (SIGXCPU)
 
 
 def test_executor_runs_isolated_from_env(monkeypatch):

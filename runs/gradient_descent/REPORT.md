@@ -11,7 +11,7 @@ For a quadratic with curvature L the GD update is x <- (1 - lr*L) x, so the cont
 ## Method
 - Run GD from x0=10 for lr in {0.01..0.6} and count steps to |x|<1e-6
 - Metric: `steps_to_1e-6`
-- Execution: isolated subprocess, 0.019s, return code 0
+- Execution: isolated subprocess, 0.055s, return code 0
 
 ## Results
 | condition | converged | steps | final |
@@ -33,8 +33,33 @@ For a quadratic with curvature L the GD update is x <- (1 - lr*L) x, so the cont
 - 0.49: converged=True steps=395
 - 0.6: converged=False steps=None
 
+## Experiment branches (Judge)
+| branch | return code | conditions | agreement with majority | runtime | selected |
+|---|---|---|---|---|---|
+| 1 | 0 | 7 | 100% | 0.055s | **yes** |
+| 2 | 0 | 7 | 100% | 0.051s |  |
+| 3 | 0 | 7 | 100% | 0.033s |  |
+
+Conclusion reproduced by **3/3** independent experiment designs.
+
 ## Peer review
 **ACCEPT**: Results are complete and reproducible (fixed seed).
 
+## References (retrieved via `offline-corpus`)
+1. L. Bottou, F. E. Curtis, J. Nocedal (2018). *Optimization Methods for Large-Scale Machine Learning*. https://arxiv.org/abs/1606.04838
+2. S. Ruder (2016). *An overview of gradient descent optimization algorithms*. https://arxiv.org/abs/1609.04747
+
+## Token & cost accounting
+| agent | calls | prompt tok | completion tok | time | cost |
+|---|---|---|---|---|---|
+| coder | 3 | ~630 | ~444 | 0.00s | $0.0000 |
+| critic | 1 | ~284 | ~21 | 0.00s | $0.0000 |
+| planner | 1 | ~59 | ~67 | 0.00s | $0.0000 |
+| researcher | 1 | ~188 | ~36 | 0.00s | $0.0000 |
+| **total** | | | **1,729** | | **$0.0000** |
+
+_~ = estimated (backend did not report usage)_
+
+
 ## Reproducibility
-The exact experiment script is in `experiment.py` and the full agent message trace is in `trace.jsonl`.
+The exact experiment script is in `experiment.py`, the full agent message trace in `trace.jsonl`, and a visual timeline in `trace.html`.

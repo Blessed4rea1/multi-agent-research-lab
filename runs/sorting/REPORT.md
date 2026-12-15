@@ -11,24 +11,49 @@ Insertion sort is O(n + d) where d is the number of inversions, so it is near-li
 ## Method
 - Time insertion, merge, quick and Timsort on n=2000 arrays at 0%, 1%, 5% and 25% random swaps
 - Metric: `ms_per_sort`
-- Execution: isolated subprocess, 0.155s, return code 0
+- Execution: isolated subprocess, 0.236s, return code 0
 
 ## Results
 | condition | insertion | merge | quick | timsort |
 |---|---|---|---|---|
-| 0.0 | 0.137 | 1.397 | 1.241 | 0.011 |
-| 0.01 | 1.668 | 1.721 | 1.292 | 0.028 |
-| 0.05 | 6.229 | 1.903 | 1.389 | 0.064 |
-| 0.25 | 23.235 | 2.249 | 1.927 | 0.187 |
+| 0.0 | 0.120 | 4.120 | 2.599 | 0.011 |
+| 0.01 | 4.424 | 3.168 | 2.803 | 0.045 |
+| 0.05 | 11.867 | 2.089 | 1.450 | 0.064 |
+| 0.25 | 25.563 | 2.158 | 1.860 | 0.164 |
 
 ## Findings (computed)
-- condition 0.0: best=timsort (0.0112), worst=merge (1.4), spread 124.7x
-- condition 0.01: best=timsort (0.0279), worst=merge (1.72), spread 61.8x
-- condition 0.05: best=timsort (0.0642), worst=insertion (6.23), spread 96.9x
-- condition 0.25: best=timsort (0.187), worst=insertion (23.2), spread 124.0x
+- condition 0.0: best=timsort (0.0114), worst=merge (4.12), spread 361.3x
+- condition 0.01: best=timsort (0.0449), worst=insertion (4.42), spread 98.5x
+- condition 0.05: best=timsort (0.0639), worst=insertion (11.9), spread 185.8x
+- condition 0.25: best=timsort (0.164), worst=insertion (25.6), spread 155.7x
+
+## Experiment branches (Judge)
+| branch | return code | conditions | agreement with majority | runtime | selected |
+|---|---|---|---|---|---|
+| 1 | 0 | 4 | 100% | 0.236s | **yes** |
+| 2 | 0 | 4 | 100% | 0.626s |  |
+| 3 | 0 | 4 | 100% | 0.119s |  |
+
+Conclusion reproduced by **3/3** independent experiment designs.
 
 ## Peer review
 **ACCEPT**: Results are complete and reproducible (fixed seed).
 
+## References (retrieved via `offline-corpus`)
+1. V. Estivill-Castro, D. Wood (1992). *A survey of adaptive sorting algorithms*. https://doi.org/10.1145/146370.146381
+2. N. Auger, V. Jugé, C. Nicaud et al. (2018). *On the Worst-Case Complexity of TimSort*. https://arxiv.org/abs/1805.08612
+
+## Token & cost accounting
+| agent | calls | prompt tok | completion tok | time | cost |
+|---|---|---|---|---|---|
+| coder | 3 | ~732 | ~1,077 | 0.00s | $0.0000 |
+| critic | 1 | ~319 | ~21 | 0.00s | $0.0000 |
+| planner | 1 | ~59 | ~77 | 0.00s | $0.0000 |
+| researcher | 1 | ~202 | ~61 | 0.00s | $0.0000 |
+| **total** | | | **2,548** | | **$0.0000** |
+
+_~ = estimated (backend did not report usage)_
+
+
 ## Reproducibility
-The exact experiment script is in `experiment.py` and the full agent message trace is in `trace.jsonl`.
+The exact experiment script is in `experiment.py`, the full agent message trace in `trace.jsonl`, and a visual timeline in `trace.html`.

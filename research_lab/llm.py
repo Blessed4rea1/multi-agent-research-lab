@@ -10,11 +10,12 @@ import json
 import os
 import re
 import urllib.request
-from typing import Dict
 
 
 class LLM:
     name = "llm"
+    model = "offline"
+    last_usage: dict | None = None  # {"prompt_tokens", "completion_tokens"} when the backend reports it
 
     def complete(self, system: str, prompt: str) -> str:
         raise NotImplementedError
@@ -37,7 +38,9 @@ class OpenAICompatibleLLM(LLM):
                                      {"Content-Type": "application/json",
                                       "Authorization": f"Bearer {self.api_key}"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            return json.loads(r.read())["choices"][0]["message"]["content"]
+            data = json.loads(r.read())
+        self.last_usage = data.get("usage")
+        return data["choices"][0]["message"]["content"]
 
 
 # ---------------------------------------------------------------- offline skills
@@ -104,7 +107,7 @@ results = {str(lr): gd(lr) for lr in (0.01, 0.05, 0.1, 0.25, 0.4, 0.49, 0.6)}
 print(json.dumps({"metric": "steps_to_1e-6", "theory_lr_max": 2 / 4.0, "results": results}))
 '''
 
-SKILLS: Dict[str, Dict[str, str]] = {
+SKILLS: dict[str, dict[str, str]] = {
     "sort": {
         "keywords": r"sort",
         "plan": json.dumps({"hypothesis": "Adaptive algorithms (insertion sort, Timsort) beat "
@@ -136,7 +139,7 @@ SKILLS: Dict[str, Dict[str, str]] = {
 class OfflineLLM(LLM):
     name = "offline"
 
-    def _skill(self, text: str) -> Dict[str, str]:
+    def _skill(self, text: str) -> dict[str, str]:
         for s in SKILLS.values():
             if re.search(s["keywords"], text, re.I):
                 return s
@@ -150,7 +153,13 @@ class OfflineLLM(LLM):
         if role == "researcher":
             return s["background"]
         if role == "coder":
-            return "```python\n" + s["code"].strip() + "\n```"
+            code = s["code"].strip()
+            m = re.search(r"Variant (\d+) of (\d+)", prompt)
+            if m:  # offline branches differ in problem size: 1x, 2x, 0.5x ...
+                k = int(m[1])
+                scale = [1, 2, 0.5, 4, 0.25][(k - 1) % 5]
+                code = code.replace("2000", str(int(2000 * scale)))
+            return "```python\n" + code + "\n```"
         if role == "critic":
             m = re.search(r"RESULTS:\s*(\{.*\})", prompt, re.S)
             ok = bool(m) and '"results"' in m[1]

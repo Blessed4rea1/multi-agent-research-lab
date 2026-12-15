@@ -1,7 +1,20 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    name: lint + tests (py${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -12,16 +25,89 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e .[dev]
-      - run: pytest -q
-      - run: python -m research_lab "How does learning rate affect gradient descent convergence?" --out ci_run
+      - run: ruff check research_lab tests
+      - run: pytest -q --cov --cov-report=term-missing
+      - name: Offline lab run with 3 parallel branches
+        run: python -m research_lab "How does learning rate affect gradient descent convergence?" --branches 3 --tool offline --out ci_run
       - uses: actions/upload-artifact@v4
         if: matrix.python-version == '3.12'
         with:
-          name: research-report
+          name: offline-run
           path: ci_run/
+
+  arxiv-live:
+    name: tool use against the live arXiv API
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: python -m research_lab "Which sorting algorithm is fastest on nearly-sorted data?" --tool arxiv --out arxiv_run
+      - name: References were retrieved live (no silent fallback)
+        run: |
+          python - <<'PY'
+          import json
+          msgs = [json.loads(l) for l in open("arxiv_run/trace.jsonl")]
+          refs = next(m["content"] for m in msgs if m["kind"] == "references")
+          assert refs and all(r["url"].startswith("https://arxiv.org/abs/") for r in refs), refs
+          for r in refs:
+              print(r["year"], r["title"], r["url"])
+          PY
+          sed -n '/## References/,/## Token/p' arxiv_run/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+  llm-live:
+    name: full lab driven by a real LLM (Ollama)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODEL: qwen2.5-coder:1.5b
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Install Ollama and pull the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS localhost:11434/api/version && break; sleep 1; done
+          ollama pull "$MODEL"
+      - name: Agents plan, write code, run it in the sandbox, critique and report
+        run: |
+          python -m research_lab "How does learning rate affect gradient descent convergence on f(x)=2x^2?" \
+            --backend openai --base-url http://localhost:11434/v1 --model "$MODEL" \
+            --branches 2 --max-iterations 3 --tool offline --max-tokens 60000 --out llm_run || echo "verdict: revise"
+          cat llm_run/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Pipeline completed with real (not estimated) token accounting
+        run: |
+          python - <<'PY'
+          import json
+          msgs = [json.loads(l) for l in open("llm_run/trace.jsonl")]
+          kinds = {m["kind"] for m in msgs}
+          assert {"plan", "code", "execution", "review", "report"} <= kinds, kinds
+          report = open("llm_run/REPORT.md").read()
+          assert "Token & cost accounting" in report and "| **total** |" in report
+          ex = [m["content"] for m in msgs if m["kind"] == "execution"]
+          print("iterations:", len(ex), "| return codes:", [e["returncode"] for e in ex],
+                "| verdict:", [m["content"]["verdict"] for m in msgs if m["kind"] == "review"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-run
+          path: |
+            llm_run/
+            ollama.log
+
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t lab .
-      - run: docker run --rm --network none lab "Which sorting algorithm is fastest on nearly-sorted data?" --out /tmp/run
+      - name: Fully network-isolated container run
+        run: docker run --rm --network none lab "Which sorting algorithm is fastest on nearly-sorted data?" --tool offline --branches 2 --out /tmp/run

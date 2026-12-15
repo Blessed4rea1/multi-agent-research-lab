@@ -4,18 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "multi-agent-research-lab"
-version = "0.1.0"
-description = "Autonomous multi-agent research: plan, research, code, execute, analyse, critique, report"
+version = "0.2.0"
+description = "Multi-agent research lab: tool use (arXiv), parallel experiment branches with a consensus Judge, sandboxed execution, token/cost budgets"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "Anfal Mohamoud"}]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "pytest-cov>=5", "ruff>=0.6"]
 
 [project.scripts]
 research-lab = "research_lab.__main__:main"
 
 [tool.setuptools]
 packages = ["research_lab"]
+
+[tool.ruff]
+line-length = 125
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731"]
+
+[tool.ruff.lint.per-file-ignores]
+"research_lab/llm.py" = ["E501"]
+
+[tool.coverage.run]
+source = ["research_lab"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
