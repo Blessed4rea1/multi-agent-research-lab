@@ -87,4 +87,6 @@ class MeteredLLM(LLM):
             rows.append(f"| {role} | {r['calls']} | {est}{r['prompt_tokens']:,} | {est}{r['completion_tokens']:,} | "
                         f"{r['seconds']:.2f}s | ${r['usd']:.4f} |")
         rows.append(f"| **total** | | | **{self.total_tokens:,}** | | **${self.total_usd:.4f}** |")
-        return "\n".join(rows) + "\n\n_~ = estimated (backend did not report usage)_\n"
+        note = ("\n_~ = estimated (backend did not report usage)_\n"
+                if any(r["estimated"] for r in self.by_role.values()) else "")
+        return "\n".join(rows) + "\n" + note

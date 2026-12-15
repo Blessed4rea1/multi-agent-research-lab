@@ -96,15 +96,18 @@ class Researcher(Agent):
 
 class Coder(Agent):
     role = "coder"
-    system = ("Write ONE self-contained Python 3 script (standard library only) that runs the experiment "
-              "deterministically and prints exactly one JSON line with keys 'metric' and 'results'. "
-              "Return it in a ```python block.")
+    system = ("Write ONE self-contained Python 3 script that uses ONLY the standard library (no numpy, pandas, "
+              "scipy or matplotlib: they are not installed). It must run the experiment deterministically and print "
+              "exactly one JSON line with keys 'metric' and 'results', where 'results' maps each condition to a dict "
+              "of numbers. Return it in a ```python block.")
 
     def write(self, bb, variant: int = 1, of: int = 1) -> str:
         feedback = bb.state.get("review", {}).get("notes", "")
+        previous = bb.state.get("code") if feedback else None
         prompt = (f"Question: {bb.problem}\nPlan: {json.dumps(bb.state['plan'])}\n"
                   f"Background: {bb.state.get('background', '')}\n"
-                  + (f"Reviewer feedback on previous attempt: {feedback}\n" if feedback else "")
+                  + (f"Your previous script:\n```python\n{previous[:3000]}\n```\n" if previous else "")
+                  + (f"It failed review: {feedback}\nFix exactly this problem.\n" if feedback else "")
                   + (f"Variant {variant} of {of}: design this experiment differently from the other variants "
                      f"(e.g. other problem sizes or parameter grid).\n" if of > 1 else ""))
         reply = self.ask(prompt)
@@ -113,6 +116,19 @@ class Coder(Agent):
 
     def act(self, bb):
         bb.post(self.role, "code", self.write(bb))
+
+
+def non_stdlib_imports(code: str) -> list[str]:
+    """Top-level modules imported by ``code`` that are not in the standard library.
+    Raises SyntaxError for code that does not parse (also reported before execution)."""
+    import ast
+    names = set()
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Import):
+            names |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            names.add(node.module.split(".")[0])
+    return sorted(n for n in names if n not in sys.stdlib_module_names)
 
 
 _NET_ISOLATION: bool | None = None
@@ -154,7 +170,22 @@ class Executor(Agent):
         self.timeout, self.mem_mb = timeout, mem_mb
         self.isolate_network = isolate_network and network_isolation_available()
 
+    def preflight(self, code: str) -> str | None:
+        """Static checks before running: fast, specific feedback a small model can act on."""
+        try:
+            bad = non_stdlib_imports(code)
+        except SyntaxError as e:
+            return f"SyntaxError on line {e.lineno}: {e.msg}. Return valid Python 3 code."
+        if bad:
+            return (f"The sandbox has only the Python standard library; these imports are unavailable: "
+                    f"{', '.join(bad)}. Rewrite WITHOUT them (use math, random, statistics, time, json).")
+        return None
+
     def run(self, code: str) -> dict[str, Any]:
+        problem = self.preflight(code)
+        if problem:
+            return {"returncode": 2, "seconds": 0.0, "stderr": f"preflight: {problem}",
+                    "network_isolated": self.isolate_network}
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "experiment.py")
             open(path, "w").write(code)

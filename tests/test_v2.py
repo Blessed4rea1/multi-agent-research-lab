@@ -237,3 +237,48 @@ def test_openai_compatible_backend_reports_real_usage():
     assert u["model"] == "test-model" and bb.state["review"]["verdict"] == "accept"
     assert all(not r["estimated"] for r in u["by_role"].values())
     assert u["by_role"]["planner"]["prompt_tokens"] == 42
+
+
+# --------------------------------------------- regressions found by the real-LLM CI job
+def test_preflight_rejects_non_stdlib_imports_with_actionable_message():
+    from research_lab.agents import non_stdlib_imports
+    assert non_stdlib_imports("import numpy as np\nfrom scipy.stats import t\nimport math, os.path") == ["numpy", "scipy"]
+    r = Executor(OfflineLLM()).run("import numpy as np\nprint(1)")
+    assert r["returncode"] == 2 and "numpy" in r["stderr"] and "standard library" in r["stderr"]
+    r2 = Executor(OfflineLLM()).run("def f(:\n  pass")
+    assert r2["returncode"] == 2 and "SyntaxError" in r2["stderr"]
+
+
+def test_coder_sees_previous_code_and_error_when_repairing():
+    seen = []
+
+    class NumpyThenFixed(LLM):
+        name = model = "numpy-then-fixed"
+
+        def __init__(self):
+            self.base, self.calls = OfflineLLM(), 0
+
+        def complete(self, system, prompt):
+            if system.startswith("coder"):
+                self.calls += 1
+                seen.append(prompt)
+                if self.calls == 1:
+                    return "```python\nimport numpy as np\nprint(np.zeros(3))\n```"
+            return self.base.complete(system, prompt)
+
+    bb = ResearchLab(NumpyThenFixed(), verbose=False).investigate(SORT_Q)
+    assert bb.state["review"]["verdict"] == "accept" and bb.state["iterations"] == 2
+    assert "import numpy" in seen[1] and "unavailable: numpy" in seen[1]
+
+
+def test_usage_footnote_only_when_estimated():
+    m = MeteredLLM(UsageLLM(), prices={})
+    m.complete("planner: x", "sorting")
+    assert "estimated" not in m.markdown()
+
+
+def test_arxiv_query_relaxes_until_results(arxiv):
+    from research_lab.tools import keywords
+    assert keywords("Which sorting algorithm is fastest on nearly-sorted data?") == ["sorting", "algorithm", "nearly",
+                                                                                     "sorted"]
+    assert ArxivSearch(arxiv).search("Which sorting algorithm is fastest on nearly-sorted data?")

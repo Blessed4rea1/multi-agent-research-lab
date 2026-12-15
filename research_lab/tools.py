@@ -38,6 +38,20 @@ class Tool:
         raise NotImplementedError
 
 
+STOPWORDS = set("""a an the and or of on in to for with by from at as is are be how what which why does do
+when where who whom whose this that these those it its than then into over under about between affect
+effect effects best fastest faster slow slower good better use using used vs versus data""".split())
+
+
+def keywords(query: str) -> list[str]:
+    """Content words in order of appearance, de-duplicated (hyphenated terms split)."""
+    out: list[str] = []
+    for w in re.findall(r"[A-Za-z]{3,}", query.lower()):
+        if w not in STOPWORDS and w not in out:
+            out.append(w)
+    return out
+
+
 class ArxivSearch(Tool):
     name = "arxiv"
 
@@ -51,14 +65,9 @@ class ArxivSearch(Tool):
                 return json.load(fh)
         return {}
 
-    def search(self, query: str, max_results: int = 3) -> list[Paper]:
-        key = f"{query}|{max_results}"
-        cache = self._cache()
-        if key in cache:
-            return [Paper(**p) for p in cache[key]]
-        terms = " AND ".join(f"all:{w}" for w in re.findall(r"[A-Za-z][A-Za-z\-]{2,}", query)[:6])
+    def _query(self, search_query: str, max_results: int) -> list[Paper]:
         url = f"{self.base_url}?" + urllib.parse.urlencode(
-            {"search_query": terms, "start": 0, "max_results": max_results, "sortBy": "relevance"})
+            {"search_query": search_query, "start": 0, "max_results": max_results, "sortBy": "relevance"})
         with urllib.request.urlopen(url, timeout=self.timeout) as r:
             root = ET.fromstring(r.read())
         papers = []
@@ -70,6 +79,19 @@ class ArxivSearch(Tool):
                 year=int((e.findtext("a:published", "0000", ATOM) or "0000")[:4]),
                 url=f"https://arxiv.org/abs/{pid}",
                 summary=" ".join((e.findtext("a:summary", "", ATOM) or "").split())[:400]))
+        return papers
+
+    def search(self, query: str, max_results: int = 3) -> list[Paper]:
+        key = f"{query}|{max_results}"
+        cache = self._cache()
+        if key in cache:
+            return [Paper(**p) for p in cache[key]]
+        words = keywords(query)
+        papers: list[Paper] = []
+        for k in range(min(len(words), 4), 0, -1):  # AND all keywords, then relax by dropping the last
+            papers = self._query(" AND ".join(f"all:{w}" for w in words[:k]), max_results)
+            if papers:
+                break
         if self.cache_path:
             cache[key] = [asdict(p) for p in papers]
             os.makedirs(os.path.dirname(self.cache_path) or ".", exist_ok=True)
