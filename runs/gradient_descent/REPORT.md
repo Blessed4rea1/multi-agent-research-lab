@@ -11,7 +11,7 @@ For a quadratic with curvature L the GD update is x <- (1 - lr*L) x, so the cont
 ## Method
 - Run GD from x0=10 for lr in {0.01..0.6} and count steps to |x|<1e-6
 - Metric: `steps_to_1e-6`
-- Execution: isolated subprocess, 0.055s, return code 0
+- Execution: isolated subprocess, 0.049s, return code 0
 
 ## Results
 | condition | converged | steps | final |
@@ -36,9 +36,9 @@ For a quadratic with curvature L the GD update is x <- (1 - lr*L) x, so the cont
 ## Experiment branches (Judge)
 | branch | return code | conditions | agreement with majority | runtime | selected |
 |---|---|---|---|---|---|
-| 1 | 0 | 7 | 100% | 0.055s | **yes** |
-| 2 | 0 | 7 | 100% | 0.051s |  |
-| 3 | 0 | 7 | 100% | 0.033s |  |
+| 1 | 0 | 7 | 100% | 0.049s | **yes** |
+| 2 | 0 | 7 | 100% | 0.058s |  |
+| 3 | 0 | 7 | 100% | 0.051s |  |
 
 Conclusion reproduced by **3/3** independent experiment designs.
 
@@ -52,11 +52,11 @@ Conclusion reproduced by **3/3** independent experiment designs.
 ## Token & cost accounting
 | agent | calls | prompt tok | completion tok | time | cost |
 |---|---|---|---|---|---|
-| coder | 3 | ~630 | ~444 | 0.00s | $0.0000 |
+| coder | 3 | ~732 | ~444 | 0.00s | $0.0000 |
 | critic | 1 | ~284 | ~21 | 0.00s | $0.0000 |
 | planner | 1 | ~59 | ~67 | 0.00s | $0.0000 |
 | researcher | 1 | ~188 | ~36 | 0.00s | $0.0000 |
-| **total** | | | **1,729** | | **$0.0000** |
+| **total** | | | **1,831** | | **$0.0000** |
 
 _~ = estimated (backend did not report usage)_
 

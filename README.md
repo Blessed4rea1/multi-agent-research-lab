@@ -61,6 +61,7 @@ problems that the offline backend never could, each now fixed and covered by a r
 | wrote `import numpy` in all 6 attempts, ignoring "standard library only" and the `ModuleNotFoundError` feedback | AST pre-flight rejects third-party imports with a specific instruction; the repair prompt now includes the previous script and the error. **The next run's code executed successfully on attempt 2** |
 | arXiv returned 0 papers: the query ANDed every word of the question ("which", "fastest"…) | stopword filtering + progressive query relaxation; the live job asserts real arXiv references |
 | a Critic call timed out on the CPU runner and crashed the run before the report was written | retries with backoff; `LLMUnavailable` → graceful stop with a report; evidence-based fallback when the Critic's reply is unusable |
+| the model's script then **ran**, but reported `convergence_time = 1000` for every learning rate (an iteration cap hit everywhere, even at lr = 10, which should diverge) | Analyst sanity check flags any metric identical across all conditions as **DEGENERATE**, and the Critic deterministically requires a revision with a concrete fix |
 
 ## Example (offline backend, deterministic)
 Gradient descent on f(x) = 2x² (curvature L = 4), steps to reach |x| < 1e-6:
@@ -89,7 +90,7 @@ timeline of every agent message (content HTML-escaped).
 ## CI
 | job | proves |
 |---|---|
-| `test` | ruff, 31 tests, coverage gate ≥ 85% (~97%), Python 3.10–3.12, offline run with 3 branches |
+| `test` | ruff, 32 tests, coverage gate ≥ 85% (~97%), Python 3.10–3.12, offline run with 3 branches |
 | `arxiv-live` | the Researcher retrieves real arXiv papers (fails on silent fallback) |
 | `llm-live` | the full pipeline runs on a real open model via Ollama, with real token accounting |
 | `docker` | the lab runs inside a container with `--network none` |

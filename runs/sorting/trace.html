@@ -10,7 +10,7 @@ white-space:pre-wrap;font-size:.78rem;max-height:18rem;overflow:auto;margin:0}
 </style></head><body>
 <h1>Which sorting algorithm is fastest on nearly-sorted data?</h1>
 <p class="sum">Verdict: <b>accept</b> · iterations: 1 ·
-messages: 8 · tokens: 2,548 · cost: $0.0000</p>
+messages: 8 · tokens: 2,649 · cost: $0.0000</p>
 <div class="ev"><div class="dot" style="background:#6f42c1"></div><div class="meta"><b style="color:#6f42c1">planner</b> · plan · +0.00s</div><pre>{
  &quot;hypothesis&quot;: &quot;Adaptive algorithms (insertion sort, Timsort) beat O(n log n) comparison sorts on nearly-sorted data, but the advantage vanishes as disorder grows.&quot;,
  &quot;experiments&quot;: [
@@ -42,40 +42,40 @@ messages: 8 · tokens: 2,548 · cost: $0.0000</p>
   &quot;url&quot;: &quot;https://arxiv.org/abs/1805.08612&quot;,
   &quot;summary&quot;: &quot;Proves TimSort runs in O(n + n log rho) comparisons, where rho is the number of runs.&quot;
  }
-]</pre></div><div class="ev"><div class="dot" style="background:#0b7285"></div><div class="meta"><b style="color:#0b7285">researcher</b> · background · +0.00s</div><pre>Insertion sort is O(n + d) where d is the number of inversions, so it is near-linear on nearly-sorted input. Timsort detects natural runs and merges them, giving O(n) best case. Merge sort and quicksort are O(n log n) regardless of presortedness.</pre></div><div class="ev"><div class="dot" style="background:#e67700"></div><div class="meta"><b style="color:#e67700">judge</b> · branches · +0.63s</div><pre>[
+]</pre></div><div class="ev"><div class="dot" style="background:#0b7285"></div><div class="meta"><b style="color:#0b7285">researcher</b> · background · +0.00s</div><pre>Insertion sort is O(n + d) where d is the number of inversions, so it is near-linear on nearly-sorted input. Timsort detects natural runs and merges them, giving O(n) best case. Merge sort and quicksort are O(n log n) regardless of presortedness.</pre></div><div class="ev"><div class="dot" style="background:#e67700"></div><div class="meta"><b style="color:#e67700">judge</b> · branches · +0.57s</div><pre>[
  {
   &quot;branch&quot;: 1,
   &quot;execution&quot;: {
    &quot;returncode&quot;: 0,
-   &quot;seconds&quot;: 0.236,
+   &quot;seconds&quot;: 0.198,
    &quot;stderr&quot;: &quot;&quot;,
    &quot;network_isolated&quot;: true,
    &quot;data&quot;: {
     &quot;metric&quot;: &quot;ms_per_sort&quot;,
     &quot;results&quot;: {
      &quot;0.0&quot;: {
-      &quot;insertion&quot;: 0.11993699998432324,
-      &quot;merge&quot;: 4.119889333348207,
-      &quot;quick&quot;: 2.5986140000592663,
-      &quot;timsort&quot;: 0.011403666652161823
+      &quot;insertion&quot;: 0.13177899988174127,
+      &quot;merge&quot;: 1.4164960001229094,
+      &quot;quick&quot;: 1.3599906666665145,
+      &quot;timsort&quot;: 0.011407666685651444
      },
      &quot;0.01&quot;: {
-      &quot;insertion&quot;: 4.423685000044013,
-      &quot;merge&quot;: 3.1679893333299938,
-      &quot;quick&quot;: 2.8026859999954468,
-      &quot;timsort&quot;: 0.04491733337393574
+      &quot;insertion&quot;: 1.7849746667100892,
+      &quot;merge&quot;: 1.8225283333777043,
+      &quot;quick&quot;: 1.3030856666773616,
+      &quot;timsort&quot;: 0.02757599986580317
      },
      &quot;0.05&quot;: {
-      &quot;insertion&quot;: 11.867188666656148,
-      &quot;merge&quot;: 2.0892746666352955,
-      &quot;quick&quot;: 1.4496956666789629,
-      &quot;timsort&quot;: 0.06387999997059524
+      &quot;insertion&quot;: 6.416332999985268,
+      &quot;merge&quot;: 2.1955733333622143,
+      &quot;quick&quot;: 1.4007953332111356,
+      &quot;timsort&quot;: 0.062656666765785
      },
      &quot;0.25&quot;: {
-      &quot;insertion&quot;: 25.563333666620263,
-      &quot;merge&quot;: 2.158209999985653,
-      &quot;quick&quot;: 1.8596849999994447,
-      &quot;timsort&quot;: 0.164161666665071
+      &quot;insertion&quot;: 34.115853999992396,
+      &quot;merge&quot;: 2.128990000073827,
+      &quot;quick&quot;: 1.8715709999620838,
+      &quot;timsort&quot;: 0.1527600000675496
      }
     }
    }
@@ -87,28 +87,28 @@ messages: 8 · tokens: 2,548 · cost: $0.0000</p>
   &quot;branch&quot;: 2,
   &quot;execution&quot;: {
    &quot;returncode&quot;: 0,
-   &quot;seconds&quot;: 0.626,
+   &quot;seconds&quot;: 0.568,
    &quot;stderr&quot;: &quot;&quot;,
    &quot;network_isolated&quot;: true,
    &quot;data&quot;: {
     &quot;metric&quot;: &quot;ms_per_sort&quot;,
     &quot;results&quot;: {
      &quot;0.0&quot;: {
-      &quot;insertion&quot;: 1.991591999967568,
-      &quot;merge&quot;: 4.307584333370566,
-      &quot;quick&quot;: 5.396128333359229,
-      &quot;timsort&quot;: 0.0257103332993817
+      &quot;insertion&quot;: 0.2450846667064373,
+      &quot;merge&quot;: 5.5934300000141475,
+      &quot;quick&quot;: 5.3401909999593045,
+      &quot;timsort&quot;: 0.023409333304395357
      },
      &quot;0.01&quot;: {
-      &quot;insertion&quot;: 10.975561999960822,
-      &quot;merge&quot;: 8.445515666683908,
-      &quot;quick&quot;: 3.690768999983144,
-      &quot;timsort&quot;: 0.09060266665983363
+      &quot;insertion&quot;: 10.7060720000239,
+      &quot;merge&quot;: 7.759925999986687,
+      &quot;quick&quot;: 5.42927733340548,
+      &quot;timsort&quot;: 0.061288666681017887
      },
      &quot;0.05&quot;: {
-      &quot;insertion&quot;: 39.52952333330965,
-      &quot;merge&quot;: 4.10380
-…</pre></div><div class="ev"><div class="dot" style="background:#1971c2"></div><div class="meta"><b style="color:#1971c2">coder</b> · code · +0.63s</div><pre>import json, random, time
+      &quot;insertion&quot;: 25.712719333265948,
+      &quot;merge&quot;: 4.1
+…</pre></div><div class="ev"><div class="dot" style="background:#1971c2"></div><div class="meta"><b style="color:#1971c2">coder</b> · code · +0.57s</div><pre>import json, random, time
 
 def insertion_sort(a):
     a = a[:]
@@ -151,46 +151,46 @@ for disorder in (0.0, 0.01, 0.05, 0.25):
         assert out == sorted(data)
         row[name] = (time.perf_counter() - t0) / 3 * 1000
     results[str(disorder)] = row
-print(json.dumps({&quot;metric&quot;: &quot;ms_per_sort&quot;, &quot;results&quot;: results}))</pre></div><div class="ev"><div class="dot" style="background:#2b8a3e"></div><div class="meta"><b style="color:#2b8a3e">executor</b> · execution · +0.63s</div><pre>{
+print(json.dumps({&quot;metric&quot;: &quot;ms_per_sort&quot;, &quot;results&quot;: results}))</pre></div><div class="ev"><div class="dot" style="background:#2b8a3e"></div><div class="meta"><b style="color:#2b8a3e">executor</b> · execution · +0.57s</div><pre>{
  &quot;returncode&quot;: 0,
- &quot;seconds&quot;: 0.236,
+ &quot;seconds&quot;: 0.198,
  &quot;stderr&quot;: &quot;&quot;,
  &quot;network_isolated&quot;: true,
  &quot;data&quot;: {
   &quot;metric&quot;: &quot;ms_per_sort&quot;,
   &quot;results&quot;: {
    &quot;0.0&quot;: {
-    &quot;insertion&quot;: 0.11993699998432324,
-    &quot;merge&quot;: 4.119889333348207,
-    &quot;quick&quot;: 2.5986140000592663,
-    &quot;timsort&quot;: 0.011403666652161823
+    &quot;insertion&quot;: 0.13177899988174127,
+    &quot;merge&quot;: 1.4164960001229094,
+    &quot;quick&quot;: 1.3599906666665145,
+    &quot;timsort&quot;: 0.011407666685651444
    },
    &quot;0.01&quot;: {
-    &quot;insertion&quot;: 4.423685000044013,
-    &quot;merge&quot;: 3.1679893333299938,
-    &quot;quick&quot;: 2.8026859999954468,
-    &quot;timsort&quot;: 0.04491733337393574
+    &quot;insertion&quot;: 1.7849746667100892,
+    &quot;merge&quot;: 1.8225283333777043,
+    &quot;quick&quot;: 1.3030856666773616,
+    &quot;timsort&quot;: 0.02757599986580317
    },
    &quot;0.05&quot;: {
-    &quot;insertion&quot;: 11.867188666656148,
-    &quot;merge&quot;: 2.0892746666352955,
-    &quot;quick&quot;: 1.4496956666789629,
-    &quot;timsort&quot;: 0.06387999997059524
+    &quot;insertion&quot;: 6.416332999985268,
+    &quot;merge&quot;: 2.1955733333622143,
+    &quot;quick&quot;: 1.4007953332111356,
+    &quot;timsort&quot;: 0.062656666765785
    },
    &quot;0.25&quot;: {
-    &quot;insertion&quot;: 25.563333666620263,
-    &quot;merge&quot;: 2.158209999985653,
-    &quot;quick&quot;: 1.8596849999994447,
-    &quot;timsort&quot;: 0.164161666665071
+    &quot;insertion&quot;: 34.115853999992396,
+    &quot;merge&quot;: 2.128990000073827,
+    &quot;quick&quot;: 1.8715709999620838,
+    &quot;timsort&quot;: 0.1527600000675496
    }
   }
  }
-}</pre></div><div class="ev"><div class="dot" style="background:#5c940d"></div><div class="meta"><b style="color:#5c940d">analyst</b> · findings · +0.63s</div><pre>[
- &quot;condition 0.0: best=timsort (0.0114), worst=merge (4.12), spread 361.3x&quot;,
- &quot;condition 0.01: best=timsort (0.0449), worst=insertion (4.42), spread 98.5x&quot;,
- &quot;condition 0.05: best=timsort (0.0639), worst=insertion (11.9), spread 185.8x&quot;,
- &quot;condition 0.25: best=timsort (0.164), worst=insertion (25.6), spread 155.7x&quot;
-]</pre></div><div class="ev"><div class="dot" style="background:#c92a2a"></div><div class="meta"><b style="color:#c92a2a">critic</b> · review · +0.63s</div><pre>{
+}</pre></div><div class="ev"><div class="dot" style="background:#5c940d"></div><div class="meta"><b style="color:#5c940d">analyst</b> · findings · +0.57s</div><pre>[
+ &quot;condition 0.0: best=timsort (0.0114), worst=merge (1.42), spread 124.2x&quot;,
+ &quot;condition 0.01: best=timsort (0.0276), worst=merge (1.82), spread 66.1x&quot;,
+ &quot;condition 0.05: best=timsort (0.0627), worst=insertion (6.42), spread 102.4x&quot;,
+ &quot;condition 0.25: best=timsort (0.153), worst=insertion (34.1), spread 223.3x&quot;
+]</pre></div><div class="ev"><div class="dot" style="background:#c92a2a"></div><div class="meta"><b style="color:#c92a2a">critic</b> · review · +0.57s</div><pre>{
  &quot;verdict&quot;: &quot;accept&quot;,
  &quot;notes&quot;: &quot;Results are complete and reproducible (fixed seed).&quot;
 }</pre></div>

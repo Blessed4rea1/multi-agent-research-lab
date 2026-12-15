@@ -277,6 +277,15 @@ class Analyst(Agent):
                 ratio = row[worst] / row[best] if row[best] else float("inf")
                 findings.append(f"condition {cond}: best={best} ({row[best]:.3g}), "
                                 f"worst={worst} ({row[worst]:.3g}), spread {ratio:.1f}x")
+        # Sanity check: a metric that is identical in every condition means the experiment measured
+        # nothing (typical bug: an iteration cap is hit everywhere). Flag it so the Critic rejects it.
+        rows = [r for r in res.values() if isinstance(r, dict)]
+        if len(rows) >= 3:
+            for key in set().union(*[r.keys() for r in rows]):
+                vals = [r.get(key) for r in rows]
+                if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals) and len(set(vals)) == 1:
+                    findings.append(f"DEGENERATE: '{key}' = {vals[0]} in all {len(rows)} conditions: the experiment "
+                                    f"does not discriminate between conditions (likely a capped loop or a bug)")
         bb.post(self.role, "findings", findings)
 
 
@@ -287,6 +296,11 @@ class Critic(Agent):
 
     def act(self, bb):
         ex = bb.state["execution"]
+        degenerate = [f for f in bb.state.get("findings", []) if f.startswith("DEGENERATE")]
+        if degenerate and ex["returncode"] == 0:
+            bb.post(self.role, "review", {"verdict": "revise", "notes": degenerate[0] + ". Make the measurement "
+                                          "depend on the condition (e.g. stop when converged, report divergence)."})
+            return
         if ex["returncode"] != 0 or "data" not in ex:
             review = {"verdict": "revise",
                       "notes": f"Script failed (rc={ex['returncode']}): {ex['stderr'][-400:]}"}

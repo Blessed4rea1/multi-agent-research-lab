@@ -325,3 +325,23 @@ def test_critic_falls_back_when_model_reply_is_unusable():
             return "I think it's fine!" if system.startswith("critic") else super().complete(system, prompt)
     bb = ResearchLab(BadCritic(), verbose=False).investigate(SORT_Q)
     assert bb.state["review"]["verdict"] == "accept" and "Automatic review" in bb.state["review"]["notes"]
+
+
+def test_degenerate_results_are_rejected_deterministically():
+    """Regression from the real-LLM CI run: every condition reported convergence_time = 1000."""
+    class Capped(OfflineLLM):
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, system, prompt):
+            if system.startswith("coder"):
+                self.calls += 1
+                if self.calls == 1:
+                    return ("```python\nimport json\nprint(json.dumps({'metric': 't', 'results': "
+                            "{str(lr): {'convergence_time': 1000} for lr in (0.01, 0.1, 1.0, 10.0)}}))\n```")
+            return super().complete(system, prompt)
+    llm = Capped()
+    bb = ResearchLab(llm, verbose=False).investigate("How does learning rate affect gradient descent convergence?")
+    reviews = [m.content for m in bb.log if m.kind == "review"]
+    assert reviews[0]["verdict"] == "revise" and "DEGENERATE" in reviews[0]["notes"]
+    assert bb.state["review"]["verdict"] == "accept" and llm.calls == 2  # fixed on the next attempt

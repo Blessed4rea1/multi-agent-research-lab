@@ -11,28 +11,28 @@ Insertion sort is O(n + d) where d is the number of inversions, so it is near-li
 ## Method
 - Time insertion, merge, quick and Timsort on n=2000 arrays at 0%, 1%, 5% and 25% random swaps
 - Metric: `ms_per_sort`
-- Execution: isolated subprocess, 0.236s, return code 0
+- Execution: isolated subprocess, 0.198s, return code 0
 
 ## Results
 | condition | insertion | merge | quick | timsort |
 |---|---|---|---|---|
-| 0.0 | 0.120 | 4.120 | 2.599 | 0.011 |
-| 0.01 | 4.424 | 3.168 | 2.803 | 0.045 |
-| 0.05 | 11.867 | 2.089 | 1.450 | 0.064 |
-| 0.25 | 25.563 | 2.158 | 1.860 | 0.164 |
+| 0.0 | 0.132 | 1.416 | 1.360 | 0.011 |
+| 0.01 | 1.785 | 1.823 | 1.303 | 0.028 |
+| 0.05 | 6.416 | 2.196 | 1.401 | 0.063 |
+| 0.25 | 34.116 | 2.129 | 1.872 | 0.153 |
 
 ## Findings (computed)
-- condition 0.0: best=timsort (0.0114), worst=merge (4.12), spread 361.3x
-- condition 0.01: best=timsort (0.0449), worst=insertion (4.42), spread 98.5x
-- condition 0.05: best=timsort (0.0639), worst=insertion (11.9), spread 185.8x
-- condition 0.25: best=timsort (0.164), worst=insertion (25.6), spread 155.7x
+- condition 0.0: best=timsort (0.0114), worst=merge (1.42), spread 124.2x
+- condition 0.01: best=timsort (0.0276), worst=merge (1.82), spread 66.1x
+- condition 0.05: best=timsort (0.0627), worst=insertion (6.42), spread 102.4x
+- condition 0.25: best=timsort (0.153), worst=insertion (34.1), spread 223.3x
 
 ## Experiment branches (Judge)
 | branch | return code | conditions | agreement with majority | runtime | selected |
 |---|---|---|---|---|---|
-| 1 | 0 | 4 | 100% | 0.236s | **yes** |
-| 2 | 0 | 4 | 100% | 0.626s |  |
-| 3 | 0 | 4 | 100% | 0.119s |  |
+| 1 | 0 | 4 | 100% | 0.198s | **yes** |
+| 2 | 0 | 4 | 100% | 0.568s |  |
+| 3 | 0 | 4 | 100% | 0.111s |  |
 
 Conclusion reproduced by **3/3** independent experiment designs.
 
@@ -46,11 +46,11 @@ Conclusion reproduced by **3/3** independent experiment designs.
 ## Token & cost accounting
 | agent | calls | prompt tok | completion tok | time | cost |
 |---|---|---|---|---|---|
-| coder | 3 | ~732 | ~1,077 | 0.00s | $0.0000 |
-| critic | 1 | ~319 | ~21 | 0.00s | $0.0000 |
+| coder | 3 | ~834 | ~1,077 | 0.00s | $0.0000 |
+| critic | 1 | ~318 | ~21 | 0.00s | $0.0000 |
 | planner | 1 | ~59 | ~77 | 0.00s | $0.0000 |
 | researcher | 1 | ~202 | ~61 | 0.00s | $0.0000 |
-| **total** | | | **2,548** | | **$0.0000** |
+| **total** | | | **2,649** | | **$0.0000** |
 
 _~ = estimated (backend did not report usage)_
 
