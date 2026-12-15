@@ -31,8 +31,9 @@ def main(argv=None) -> int:
     ap.add_argument("--max-tokens", type=int, help="hard token budget for the whole run")
     ap.add_argument("--max-usd", type=float, help="hard cost budget (needs LAB_PRICES)")
     ap.add_argument("--timeout", type=int, default=60, help="per-experiment wall-clock limit (s)")
+    ap.add_argument("--llm-timeout", type=float, default=300, help="per-LLM-call timeout (s), retried twice")
     a = ap.parse_args(argv)
-    llm = OfflineLLM() if a.backend == "offline" else OpenAICompatibleLLM(a.model, a.base_url)
+    llm = OfflineLLM() if a.backend == "offline" else OpenAICompatibleLLM(a.model, a.base_url, timeout=a.llm_timeout)
     from .tools import ArxivSearch, FallbackSearch, OfflineCorpus
     tool = {"arxiv": lambda: FallbackSearch(ArxivSearch(cache_path=os.path.join(a.out, "arxiv_cache.json")),
                                             OfflineCorpus()),

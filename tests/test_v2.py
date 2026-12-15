@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -282,3 +283,42 @@ def test_arxiv_query_relaxes_until_results(arxiv):
     assert keywords("Which sorting algorithm is fastest on nearly-sorted data?") == ["sorting", "algorithm", "nearly",
                                                                                      "sorted"]
     assert ArxivSearch(arxiv).search("Which sorting algorithm is fastest on nearly-sorted data?")
+
+
+# ------------------------------------- robustness regressions found by the real-LLM CI job
+class _Slow(BaseHTTPRequestHandler):
+    calls = 0
+
+    def do_POST(self):
+        _Slow.calls += 1
+        self.rfile.read(int(self.headers["Content-Length"]))
+        time.sleep(1.5)  # longer than the client timeout
+        self.send_response(500)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+def test_llm_timeouts_are_retried_then_stop_gracefully(tmp_path):
+    from research_lab.llm import OpenAICompatibleLLM
+    _Slow.calls = 0
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Slow)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        llm = OpenAICompatibleLLM("m", f"http://127.0.0.1:{srv.server_address[1]}/v1", "k",
+                                  timeout=0.5, retries=1, backoff=0.01)
+        bb = ResearchLab(llm, verbose=False).investigate(SORT_Q, str(tmp_path))
+    finally:
+        srv.shutdown()
+    assert _Slow.calls == 2  # 1 try + 1 retry
+    assert "budget" in bb.state and "TimeoutError" in bb.state["budget"]
+    assert (tmp_path / "REPORT.md").exists()
+
+
+def test_critic_falls_back_when_model_reply_is_unusable():
+    class BadCritic(OfflineLLM):
+        def complete(self, system, prompt):
+            return "I think it's fine!" if system.startswith("critic") else super().complete(system, prompt)
+    bb = ResearchLab(BadCritic(), verbose=False).investigate(SORT_Q)
+    assert bb.state["review"]["verdict"] == "accept" and "Automatic review" in bb.state["review"]["notes"]

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .accounting import BudgetExceeded, MeteredLLM
 from .agents import Analyst, Blackboard, Coder, Critic, Executor, Judge, Planner, Researcher, Writer
-from .llm import LLM, OfflineLLM
+from .llm import LLM, LLMUnavailable, OfflineLLM
 from .tools import Tool
 
 
@@ -70,9 +70,9 @@ class ResearchLab:
                 self._say(f"[critic]     {bb.state['review']['verdict']}: {bb.state['review']['notes'][:80]}")
                 if bb.state["review"]["verdict"] == "accept":
                     break
-        except BudgetExceeded as exc:
+        except (BudgetExceeded, LLMUnavailable) as exc:
             bb.post("orchestrator", "budget", str(exc))
-            self._say(f"[budget]     {exc}: writing a report with the evidence so far")
+            self._say(f"[stopped]    {exc}: writing a report with the evidence so far")
             bb.state.setdefault("plan", {"hypothesis": "(not reached)", "experiments": []})
             bb.state.setdefault("execution", {"returncode": -1, "seconds": 0, "stderr": "", "network_isolated": False})
             bb.state.setdefault("review", {"verdict": "revise", "notes": f"Stopped early: {exc}"})

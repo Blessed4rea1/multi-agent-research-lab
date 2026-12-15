@@ -9,7 +9,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.request
+
+
+class LLMUnavailable(RuntimeError):
+    """The backend kept failing after retries; the orchestrator stops gracefully."""
 
 
 class LLM:
@@ -23,11 +28,13 @@ class LLM:
 
 class OpenAICompatibleLLM(LLM):
     def __init__(self, model: str | None = None, base_url: str | None = None,
-                 api_key: str | None = None, temperature: float = 0.2, timeout: float = 120):
+                 api_key: str | None = None, temperature: float = 0.2, timeout: float = 300,
+                 retries: int = 2, backoff: float = 2.0):
         self.model = model or os.getenv("LAB_MODEL", "gpt-4o-mini")
         self.base_url = (base_url or os.getenv("LAB_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.api_key = api_key or os.getenv("LAB_API_KEY") or os.getenv("OPENAI_API_KEY", "")
         self.temperature, self.timeout = temperature, timeout
+        self.retries, self.backoff = retries, backoff
         self.name = f"openai-compatible:{self.model}"
 
     def complete(self, system, prompt):
@@ -37,10 +44,18 @@ class OpenAICompatibleLLM(LLM):
         req = urllib.request.Request(f"{self.base_url}/chat/completions", body,
                                      {"Content-Type": "application/json",
                                       "Authorization": f"Bearer {self.api_key}"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            data = json.loads(r.read())
-        self.last_usage = data.get("usage")
-        return data["choices"][0]["message"]["content"]
+        last: Exception | None = None
+        for attempt in range(self.retries + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    data = json.loads(r.read())
+                self.last_usage = data.get("usage")
+                return data["choices"][0]["message"]["content"]
+            except (OSError, TimeoutError) as exc:  # includes URLError, HTTPError and socket timeouts
+                last = exc
+                if attempt < self.retries:
+                    time.sleep(self.backoff * 2 ** attempt)
+        raise LLMUnavailable(f"{self.name}: {type(last).__name__}: {last}") from last
 
 
 # ---------------------------------------------------------------- offline skills

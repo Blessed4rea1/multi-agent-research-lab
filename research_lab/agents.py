@@ -291,8 +291,19 @@ class Critic(Agent):
             review = {"verdict": "revise",
                       "notes": f"Script failed (rc={ex['returncode']}): {ex['stderr'][-400:]}"}
         else:
-            review = _json(self.ask(f"Question: {bb.problem}\nHypothesis: {bb.state['plan']['hypothesis']}\n"
-                                    f"FINDINGS: {bb.state.get('findings')}\nRESULTS: {json.dumps(ex['data'])}"))
+            try:
+                review = _json(self.ask(f"Question: {bb.problem}\nHypothesis: {bb.state['plan']['hypothesis']}\n"
+                                        f"FINDINGS: {bb.state.get('findings')}\nRESULTS: {json.dumps(ex['data'])[:4000]}"))
+                if review.get("verdict") not in ("accept", "revise"):
+                    raise ValueError(f"bad verdict {review.get('verdict')!r}")
+            except (ValueError, json.JSONDecodeError, OSError) as exc:
+                # The model's review is unusable (timeout, malformed JSON). Fall back to an evidence-based rule.
+                res = (ex.get("data") or {}).get("results") or {}
+                ok = bool(res) and all(isinstance(v, dict) and v for v in res.values())
+                review = {"verdict": "accept" if ok else "revise",
+                          "notes": (f"Automatic review ({type(exc).__name__} from the model): "
+                                    + ("results are complete and per-condition." if ok
+                                       else "results are missing or not a mapping of condition -> metrics."))}
         bb.post(self.role, "review", review)
 
 
