@@ -20,8 +20,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e .[dev]
@@ -29,7 +29,7 @@ jobs:
       - run: pytest -q --cov --cov-report=term-missing
       - name: Offline lab run with 3 parallel branches
         run: python -m research_lab "How does learning rate affect gradient descent convergence?" --branches 3 --tool offline --out ci_run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.python-version == '3.12'
         with:
           name: offline-run
@@ -40,8 +40,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -e .
@@ -66,8 +66,8 @@ jobs:
     env:
       MODEL: qwen2.5-coder:1.5b
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -e .
@@ -96,7 +96,7 @@ jobs:
           print("iterations:", len(ex), "| return codes:", [e["returncode"] for e in ex],
                 "| verdict:", [m["content"]["verdict"] for m in msgs if m["kind"] == "review"])
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: llm-run
@@ -107,7 +107,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t lab .
       - name: Fully network-isolated container run
         run: docker run --rm --network none lab "Which sorting algorithm is fastest on nearly-sorted data?" --tool offline --branches 2 --out /tmp/run
