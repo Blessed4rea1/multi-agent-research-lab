@@ -102,4 +102,4 @@ timeline of every agent message (content HTML-escaped).
 - [ ] Web UI that replays `trace.jsonl` live
 
 ## License
-MIT © Anfal Mohamoud
+MIT © Abdiqafar Mohamoud
